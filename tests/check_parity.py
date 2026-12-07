@@ -148,10 +148,18 @@ def cases(catalog, explorer, studio, work):
 
 def invoke(cli, argv, cwd):
     env = os.environ.copy()
+    flags = 0
     if os.name == "nt":
         system = Path(os.environ["SystemRoot"])
         env["PATH"] = os.pathsep.join((str(system / "System32"), str(system)))
-    return subprocess.run([cli, *argv], cwd=cwd, env=env, capture_output=True, timeout=30, check=False)
+        for key, name in {"USERPROFILE": "home", "APPDATA": "roaming", "LOCALAPPDATA": "local",
+                          "TEMP": "temp", "TMP": "temp"}.items():
+            directory = cwd / name
+            directory.mkdir(exist_ok=True)
+            env[key] = str(directory)
+        flags = subprocess.CREATE_NO_WINDOW
+    return subprocess.run([cli, *argv], cwd=cwd, env=env, capture_output=True, timeout=30,
+                          check=False, creationflags=flags)
 
 
 def verify_sdk(cli, sdk, work):

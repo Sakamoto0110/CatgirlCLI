@@ -2,7 +2,10 @@ cmake_minimum_required(VERSION 3.25)
 project(CatgirlCLI LANGUAGES CXX)
 
 include(GNUInstallDirs)
-find_package(CatgirlGraphEngine 0.1.0.1 EXACT CONFIG REQUIRED)
+set(CATGIRLCLI_ENGINE_SDK_VERSION "0.1.0.2" CACHE STRING
+    "Exact version of the weighted CatgirlGraphEngine SDK")
+find_package(CatgirlGraphEngine ${CATGIRLCLI_ENGINE_SDK_VERSION} EXACT CONFIG REQUIRED
+    HINTS "${CMAKE_CURRENT_SOURCE_DIR}/../SDKs/CatgirlGraphEngine/0.1.0.2")
 
 set(runtime_dir "${CMAKE_CURRENT_BINARY_DIR}/bin/$<CONFIG>")
 add_executable(catgirl-scene25 src/CatgirlSceneCli.cpp)

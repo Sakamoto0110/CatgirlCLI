@@ -27,6 +27,8 @@ using Catalog = std::unique_ptr<cge_catalog, decltype(&cge_v1_catalog_release)>;
 
 constexpr auto usage =
     "Usage: catgirl-scene25 <scene-catalog-directory> <evaluate|rebase|migrate|query|edit> <input.json> [request.json]";
+constexpr auto weightedUsage =
+    "Usage: catgirl-scene25 <scene-catalog-directory> <weighted-rank|weighted-sample> <draft.json> <request.json>";
 
 cge_utf8 AsView(std::string_view text) {
     return {text.data(), text.size()};
@@ -88,6 +90,8 @@ cge_scene_operation ParseCommand(std::string_view command) {
     if (command == "migrate") return CGE_SCENE_MIGRATE;
     if (command == "query") return CGE_SCENE_QUERY;
     if (command == "edit") return CGE_SCENE_EDIT;
+    if (command == "weighted-rank") return CGE_SCENE_WEIGHTED_RANK;
+    if (command == "weighted-sample") return CGE_SCENE_WEIGHTED_SAMPLE;
     throw std::invalid_argument("Unknown scene command");
 }
 
@@ -128,6 +132,11 @@ int main(int argc, char* argv[]) {
             PrintIdentity();
             return 0;
         }
+        if (argc == 2 && std::string_view(argv[1]) == "--help") {
+            std::cout << usage << '\n' << weightedUsage << '\n'
+                      << "Usage: catgirl-scene25 --identity\n";
+            return 0;
+        }
         if (argc < 4 || argc > 5) throw std::invalid_argument(usage);
         if (cge_v1_abi_version() != CGE_ABI_VERSION)
             throw std::runtime_error("Unsupported CatgirlGraphEngine ABI version");
@@ -138,6 +147,9 @@ int main(int argc, char* argv[]) {
         const auto draft = ReadSceneFile(argv[3]);
         const auto request = argc == 5 ? ReadSceneFile(argv[4]) : std::string();
         const auto operation = ParseCommand(argv[2]);
+        const bool weighted = operation == CGE_SCENE_WEIGHTED_RANK || operation == CGE_SCENE_WEIGHTED_SAMPLE;
+        if (weighted && argc != 5)
+            throw std::invalid_argument(std::string("Weighted selection requires a request JSON file. ") + weightedUsage);
 
         cge_buffer* rawOutput = nullptr;
         cge_buffer* error = nullptr;
@@ -146,7 +158,11 @@ int main(int argc, char* argv[]) {
         const Buffer output(rawOutput, cge_v1_buffer_release);
         Check(status, error);
         if (!output) throw std::runtime_error("CatgirlGraphEngine returned no scene result");
-        std::cout << Json::parse(AsString(cge_v1_buffer_view(output.get()))).dump(2) << '\n';
+        const auto result = AsString(cge_v1_buffer_view(output.get()));
+        if (weighted)
+            std::cout << result << '\n';
+        else
+            std::cout << Json::parse(result).dump(2) << '\n';
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "Scene25: " << error.what() << '\n';

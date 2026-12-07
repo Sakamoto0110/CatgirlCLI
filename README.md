@@ -7,34 +7,43 @@ presentation.
 
 ## Build and run
 
-Run from the CatgirlCLI checkout with CMake 3.25 or newer and the Visual Studio
-C++ toolchain. The following example uses the workspace's Windows x64 Release
-SDK and the Visual Studio 2026 generator.
+Run from the CatgirlCLI checkout. This example uses the CMake bundled with
+Visual Studio 2026 and the workspace's Windows x64 Release SDK.
 
 ```powershell
-$sdk = (Resolve-Path ../SDKs/CatgirlGraphEngine/0.1.0.1).Path
+$sdk = (Resolve-Path ../SDKs/CatgirlGraphEngine/0.1.0.2).Path
 $catalog = (Resolve-Path ../SDKs/CatgirlGraphEngine/catalogs/2.5.2).Path
-cmake -S . -B build/consolidation-release -G 'Visual Studio 18 2026' -A x64 "-DCMAKE_PREFIX_PATH=$sdk"
-cmake --build build/consolidation-release --config Release --target catgirl-scene25
-cmake --install build/consolidation-release --config Release --prefix build/consolidated
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+$cmake = & $vswhere -latest -products '*' -find 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe' |
+    Select-Object -First 1
+& $cmake -S . -B build/weighted-release -G 'Visual Studio 18 2026' -A x64 "-DCMAKE_PREFIX_PATH=$sdk"
+& $cmake --build build/weighted-release --config Release --target catgirl-scene25
+& $cmake --install build/weighted-release --config Release --prefix build/weighted
 
-$cli = (Resolve-Path build/consolidated/bin/catgirl-scene25.exe).Path
+$cli = (Resolve-Path build/weighted/bin/catgirl-scene25.exe).Path
 $draft = (Resolve-Path ../Worktrees/CatgirlGraphExplorer/expansion25a/tests/fixtures/scene25/scene.json).Path
 & $cli $catalog evaluate $draft
 & $cli --identity
 ```
 
-The build output is `build/consolidation-release/bin/Release`. The Windows
-install places the executable and SDK DLL in the same `bin` directory. Scene
-commands require the Engine version selected at configure time. `--identity`
-prints the version, ABI version and actual loaded module path.
+The build output is `build/weighted-release/bin/Release`. The local install
+places the executable and SDK DLL in `build/weighted/bin`. Scene commands
+require ABI 1 and the exact Engine version selected at configure time.
+`--identity` prints the version, ABI version and actual loaded module path.
+Use `--help` to see both command forms.
+
+To build against the historical weighted preview, use a fresh build directory and
+set `-DCATGIRLCLI_ENGINE_SDK_VERSION=0.1.0.1` and
+`-DCMAKE_PREFIX_PATH=<CatgirlGraphEngine build>/cge-todo-003-native/sdk-candidate`.
+The installed consolidation SDK also reports 0.1.0.1. Use the preview package
+manifest and DLL digest to distinguish the two packages.
 
 ```
 catgirl-scene25 <scene-catalog-directory> <evaluate|rebase|migrate|query|edit> <input.json> [request.json]
 ```
 
 The catalog directory contains `manifest.json`, `graph.json` and
-`scene25.json`. A successful operation writes two-space-indented JSON to
+`scene25.json`. A successful legacy command writes two-space-indented JSON to
 stdout and exits with code `0`. Errors are prefixed with `Scene25:` on stderr
 and exit with code `1`. Input files are read-only.
 
@@ -60,6 +69,72 @@ Edit operations retain their original request shapes.
 | `preset` | `presetId`, `roles`, `instanceId` |
 | `promote` | Operates on a legacy draft. |
 
+## Weighted selection
+
+```
+catgirl-scene25 <scene-catalog-directory> <weighted-rank|weighted-sample> <draft.json> <request.json>
+```
+
+Both commands require a current SceneDraft and a request file following the
+[SDK weighted selection contract](../CatgirlGraphEngine/docs/weighted-selection.md).
+Use explicit alternatives with canonical assignments. To apply a preference set,
+supply both `preferences` and its matching `preferenceRevision`. Omitting
+both gives all eligible candidates neutral scores. The draft and any preference
+set must identify the loaded catalog. The CLI forwards the request to the SDK
+and writes the native `catgirl.scene-weighted-selection/1` JSON to stdout.
+
+| Command | Result |
+| --- | --- |
+| `weighted-rank` | Ranks the explicit domain and exposes scoped contributions, scores, candidate reasons and evaluator diagnostics. |
+| `weighted-sample` | Returns the same ranking and explanations, with probabilities and draws for the supplied unsigned 64-bit seeds. Modes are `low`, `normal`, `high` and `chaos`. Defaults are `normal` and seed `0`. |
+
+The SDK limits each call to 64 alternatives, 16 assignments per alternative,
+128 reviewed edges and eight active actors. Sampling accepts up to 50,000 seeds
+and preserves request order and repeated seeds. The SDK exhausts the supplied
+domain synchronously.
+
+`SAT`, `UNSAT` and `UNKNOWN` are valid JSON results and exit with code `0`.
+`UNKNOWN` indicates unresolved eligibility and produces no draws. Invalid
+requests, catalog mismatches and revision mismatches use the usual error stream
+and exit with code `1`. Weighted commands are opt-in. Legacy commands retain
+their existing evaluation and search behavior.
+
+### Replay the NativePilot offline
+
+Run the following from the CatgirlCLI checkout against the local install. Use
+a fresh output directory for each replay.
+
+```powershell
+python -B tests/replay_weighted.py --cli $cli --catalog $catalog --sdk $sdk `
+    --pilot ../Evidence/GraphEngine/Calibration/NativePilot/native-pilot.json `
+    --output build/weighted-replay
+```
+
+The runner extracts the exact pilot draft and request. It keeps the native
+ranking, explanations and one JSON output per mode for seeds 0 through 32,767.
+It also verifies the recorded fixed draws, neutral preferences, locks,
+conflicts, catalog and revision rejections, and seed limits. The report
+records the executable hash and compares the app-local DLL actually loaded by
+the CLI against the supplied SDK manifest. The `inputs` directory contains the
+requests used, including `rank-draft.json` and `rank-request.json` for manual
+replay.
+
+### Replay a saved preference revision
+
+Run `tests/replay_saved_preference.py` with the standalone CLI, its SDK package
+and the catalog. Supply the SDK's saved preference document with `--saved`
+and the preference document returned after reopening it with `--reopened`.
+Both are `catgirl.scene-preferences/1` JSON objects. Use a disposable copy
+when exercising authoring or persistence in another application.
+
+The `--fixture` JSON object contains `draft`, `alternatives`, `sampling`
+(with `temperature` and `seeds`), and `expected` (with the complete native
+`rank` and `sample` outputs for that revision). The runner compares every
+result field, including breakdowns, and verifies that the saved and reopened
+requests produce identical stdout bytes. It also checks mismatched revision
+and catalog errors. Supply a fresh directory with `--output` to retain the
+report and native outputs. The input preference files are read-only.
+
 ## Offline parity
 
 The test compares the exit code and exact stdout and stderr bytes for every
@@ -73,15 +148,15 @@ The archive preserves Studio's generated character IDs for byte-for-byte
 comparison across test runs.
 
 ```powershell
-python tests/check_parity.py --cli build/consolidated/bin/catgirl-scene25.exe `
+python -B tests/check_parity.py --cli $cli `
     --catalog $catalog --sdk $sdk `
-    --baseline tests/reference/scene25-2.5.2-win-x64.json --output build/consolidated-parity
+    --baseline tests/reference/scene25-2.5.2-win-x64.json --output build/weighted-parity108
 ```
 
 The script starts each process from a separate working directory with only
 Windows system directories in `PATH`. It verifies the SDK manifest and its
 file digests, checks that the loaded DLL is app-local, and compares its digest
-with the SDK manifest. `build/consolidated-parity/report.json` records the
+with the SDK manifest. `build/weighted-parity108/report.json` records the
 comparison and the loaded DLL identity. Each case's stdout and stderr are
 retained alongside the report.
 
