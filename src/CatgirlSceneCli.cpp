@@ -1,4 +1,4 @@
-#include <CatgirlGraphEngine/CatgirlGraphEngine.h>
+#include <CatgirlEngine/CatgirlEngine.h>
 #include <nlohmann/json.hpp>
 
 #include <filesystem>
@@ -43,7 +43,7 @@ void Check(cge_status status, cge_buffer* rawError) {
     const Buffer error(rawError, cge_v1_buffer_release);
     if (status == CGE_OK) return;
     if (error) throw std::runtime_error(std::string(AsString(cge_v1_buffer_view(error.get()))));
-    throw std::runtime_error("CatgirlGraphEngine failed with status " + std::to_string(status));
+    throw std::runtime_error("CatgirlEngine failed with status " + std::to_string(status));
 }
 
 std::string ReadFile(const std::filesystem::path& path, std::string openError) {
@@ -100,18 +100,18 @@ std::filesystem::path LoadedEnginePath() {
     HMODULE module = nullptr;
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                             reinterpret_cast<LPCWSTR>(&cge_v1_abi_version), &module))
-        throw std::runtime_error("Cannot locate the loaded CatgirlGraphEngine module");
+        throw std::runtime_error("Cannot locate the loaded CatgirlEngine module");
     std::wstring path(260, L'\0');
     for (;;) {
         const auto size = GetModuleFileNameW(module, path.data(), static_cast<DWORD>(path.size()));
-        if (size == 0) throw std::runtime_error("Cannot read the loaded CatgirlGraphEngine module path");
+        if (size == 0) throw std::runtime_error("Cannot read the loaded CatgirlEngine module path");
         if (size < path.size()) return std::filesystem::path(path.substr(0, size));
         path.resize(path.size() * 2);
     }
 #else
     Dl_info module{};
     if (!dladdr(reinterpret_cast<const void*>(&cge_v1_abi_version), &module) || !module.dli_fname)
-        throw std::runtime_error("Cannot locate the loaded CatgirlGraphEngine module");
+        throw std::runtime_error("Cannot locate the loaded CatgirlEngine module");
     return std::filesystem::absolute(module.dli_fname);
 #endif
 }
@@ -139,9 +139,9 @@ int main(int argc, char* argv[]) {
         }
         if (argc < 4 || argc > 5) throw std::invalid_argument(usage);
         if (cge_v1_abi_version() != CGE_ABI_VERSION)
-            throw std::runtime_error("Unsupported CatgirlGraphEngine ABI version");
+            throw std::runtime_error("Unsupported CatgirlEngine ABI version");
         if (AsString(cge_v1_version()) != CATGIRLCLI_ENGINE_VERSION)
-            throw std::runtime_error("Unsupported CatgirlGraphEngine version");
+            throw std::runtime_error("Unsupported CatgirlEngine version");
 
         const auto catalog = OpenCatalog(argv[1]);
         const auto draft = ReadSceneFile(argv[3]);
@@ -157,7 +157,7 @@ int main(int argc, char* argv[]) {
                                                 argc == 5 ? AsView(request) : cge_utf8{}, &rawOutput, &error);
         const Buffer output(rawOutput, cge_v1_buffer_release);
         Check(status, error);
-        if (!output) throw std::runtime_error("CatgirlGraphEngine returned no scene result");
+        if (!output) throw std::runtime_error("CatgirlEngine returned no scene result");
         const auto result = AsString(cge_v1_buffer_view(output.get()));
         if (weighted)
             std::cout << result << '\n';

@@ -200,7 +200,7 @@ def verify_rejections(replay, pilot, draft, request):
     replay.rank("reject-too-many-alternatives", draft, dict(request, alternatives=[first_alt] * 65), "1 to 64 alternatives")
     too_many_slots = dict(first_alt, assignments=first_alt["assignments"] * 17)
     replay.rank("reject-too-many-assignments", draft, dict(request, alternatives=[too_many_slots]), "Assignment limit")
-    many_reviews = dict(request["preferences"], edges=[first_edge] * 129)
+    many_reviews = dict(request["preferences"], edges=[first_edge] * 1025)
     replay.rank("reject-too-many-reviews", draft, dict(request, preferences=many_reviews), "Preference edge limit")
     many_actors = deepcopy(draft)
     many_actors["activeCharacterIds"] += [f"actor-{number}" for number in range(8)]

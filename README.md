@@ -1,6 +1,6 @@
 # CatgirlCLI
 
-`catgirl-scene25` is a C++20 command-line consumer of the CatgirlGraphEngine
+`catgirl-scene25` is a C++20 command-line consumer of the CatgirlEngine
 SDK. It uses the public C ABI for catalog loading, scene request validation
 and all scene operations. The CLI handles files, command names and JSON
 presentation.
@@ -11,8 +11,8 @@ Run from the CatgirlCLI checkout. This example uses the CMake bundled with
 Visual Studio 2026 and the workspace's Windows x64 Release SDK.
 
 ```powershell
-$sdk = (Resolve-Path ../SDKs/CatgirlGraphEngine/0.1.0.2).Path
-$catalog = (Resolve-Path ../SDKs/CatgirlGraphEngine/catalogs/2.5.2).Path
+$sdk = (Resolve-Path ../SDKs/CatgirlEngine/0.2.0.0).Path
+$catalog = (Resolve-Path ../SDKs/CatgirlEngine/catalogs/2.5.2).Path
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $cmake = & $vswhere -latest -products '*' -find 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe' |
     Select-Object -First 1
@@ -21,7 +21,7 @@ $cmake = & $vswhere -latest -products '*' -find 'Common7/IDE/CommonExtensions/Mi
 & $cmake --install build/weighted-release --config Release --prefix build/weighted
 
 $cli = (Resolve-Path build/weighted/bin/catgirl-scene25.exe).Path
-$draft = (Resolve-Path ../Worktrees/CatgirlGraphExplorer/expansion25a/tests/fixtures/scene25/scene.json).Path
+$draft = (Resolve-Path ../CatgirlsCalibrator/tests/fixtures/scene25/scene.json).Path
 & $cli $catalog evaluate $draft
 & $cli --identity
 ```
@@ -32,11 +32,10 @@ require ABI 1 and the exact Engine version selected at configure time.
 `--identity` prints the version, ABI version and actual loaded module path.
 Use `--help` to see both command forms.
 
-To build against the historical weighted preview, use a fresh build directory and
-set `-DCATGIRLCLI_ENGINE_SDK_VERSION=0.1.0.1` and
-`-DCMAKE_PREFIX_PATH=<CatgirlGraphEngine build>/cge-todo-003-native/sdk-candidate`.
-The installed consolidation SDK also reports 0.1.0.1. Use the preview package
-manifest and DLL digest to distinguish the two packages.
+SDKs up to 0.1.0.5 were published as CatgirlGraphEngine. To build against one of
+them, such as the historical weighted preview 0.1.0.1, use the CLI before the
+rename (commit `9f91677`) and a fresh build directory. The 0.1.0.2 build used
+before the rename is kept under `build/weighted-0.1.0.2`.
 
 ```
 catgirl-scene25 <scene-catalog-directory> <evaluate|rebase|migrate|query|edit> <input.json> [request.json]
@@ -76,7 +75,7 @@ catgirl-scene25 <scene-catalog-directory> <weighted-rank|weighted-sample> <draft
 ```
 
 Both commands require a current SceneDraft and a request file following the
-[SDK weighted selection contract](../CatgirlGraphEngine/docs/weighted-selection.md).
+[SDK weighted selection contract](../CatgirlEngine/docs/weighted-selection.md).
 Use explicit alternatives with canonical assignments. To apply a preference set,
 supply both `preferences` and its matching `preferenceRevision`. Omitting
 both gives all eligible candidates neutral scores. The draft and any preference
@@ -89,7 +88,7 @@ and writes the native `catgirl.scene-weighted-selection/1` JSON to stdout.
 | `weighted-sample` | Returns the same ranking and explanations, with probabilities and draws for the supplied unsigned 64-bit seeds. Modes are `low`, `normal`, `high` and `chaos`. Defaults are `normal` and seed `0`. |
 
 The SDK limits each call to 64 alternatives, 16 assignments per alternative,
-128 reviewed edges and eight active actors. Sampling accepts up to 50,000 seeds
+1,024 reviewed edges (128 before SDK 0.1.0.5) and eight active actors. Sampling accepts up to 50,000 seeds
 and preserves request order and repeated seeds. The SDK exhausts the supplied
 domain synchronously.
 
@@ -161,9 +160,9 @@ comparison and the loaded DLL identity. Each case's stdout and stderr are
 retained alongside the report.
 
 To recapture the reference, omit `--baseline` and `--sdk`, point `--cli` to the
-legacy binary built from `Worktrees/CatgirlGraphExplorer/expansion25a`, and
+legacy binary built from the Calibrator (formerly the Explorer `expansion25a` worktree), and
 use a different `--output` directory. The original CLI source used for the
-capture is `src/SceneCli.cpp` in that registered worktree at base
+capture is `src/SceneCli.cpp` in that former worktree at base
 `c4ca5f11cb2a08234546a7a16b62d9f5fbfe1e9b` with the local 2.5.2 changes.
 The CLI fixtures came from `tests/fixtures/scene25` in that checkout. The
 Studio fixtures came from Release `CatalogCheck` in the registered

@@ -164,7 +164,7 @@ def invoke(cli, argv, cwd):
 
 def verify_sdk(cli, sdk, work):
     manifest = read_json(sdk / "manifest.json")
-    if manifest["schemaVersion"] != "catgirl.graph-engine-sdk/1" or manifest["product"] != "CatgirlGraphEngine":
+    if manifest["schemaVersion"] != "catgirl.graph-engine-sdk/1" or manifest["product"] != "CatgirlEngine":
         raise ValueError("Unexpected Engine SDK manifest")
     sdk_id = manifest.pop("sdkId")
     encoded = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
