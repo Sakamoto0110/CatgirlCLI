@@ -1,4 +1,4 @@
-# CatgirlCLI
+# CatgirlsCLI
 
 `catgirl-scene25` is a C++20 command-line consumer of the CatgirlEngine
 SDK. It uses the public C ABI for catalog loading, scene request validation
@@ -7,7 +7,7 @@ presentation.
 
 ## Build and run
 
-Run from the CatgirlCLI checkout. This example uses the CMake bundled with
+Run from the CatgirlsCLI checkout. This example uses the CMake bundled with
 Visual Studio 2026 and the workspace's Windows x64 Release SDK.
 
 ```powershell
@@ -75,7 +75,7 @@ catgirl-scene25 <scene-catalog-directory> <weighted-rank|weighted-sample> <draft
 ```
 
 Both commands require a current SceneDraft and a request file following the
-[SDK weighted selection contract](../CatgirlEngine/docs/weighted-selection.md).
+[SDK weighted selection contract](../CatgirlsEngine/docs/weighted-selection.md).
 Use explicit alternatives with canonical assignments. To apply a preference set,
 supply both `preferences` and its matching `preferenceRevision`. Omitting
 both gives all eligible candidates neutral scores. The draft and any preference
@@ -100,7 +100,7 @@ their existing evaluation and search behavior.
 
 ### Replay the NativePilot offline
 
-Run the following from the CatgirlCLI checkout against the local install. Use
+Run the following from the CatgirlsCLI checkout against the local install. Use
 a fresh output directory for each replay.
 
 ```powershell
@@ -141,7 +141,7 @@ case. It tests all five commands, every edit operation, all four query modes,
 bounded and cancelled queries, malformed inputs, seven Studio contract
 fixtures and 50 archived drafts. Use Python 3.11 or newer.
 
-From the CatgirlCLI checkout, run the candidate from the standalone install
+From the CatgirlsCLI checkout, run the candidate from the standalone install
 using the captured Windows reference and input archive in `tests/reference/`.
 The archive preserves Studio's generated character IDs for byte-for-byte
 comparison across test runs.
@@ -166,11 +166,11 @@ capture is `src/SceneCli.cpp` in that former worktree at base
 `c4ca5f11cb2a08234546a7a16b62d9f5fbfe1e9b` with the local 2.5.2 changes.
 The CLI fixtures came from `tests/fixtures/scene25` in that checkout. The
 Studio fixtures came from Release `CatalogCheck` in the registered
-`Worktrees/CatgirlStudio/expansion25` checkout. The command used
+`CatgirlsStudio` checkout. The command used
 `--scene-evidence` with the 2.5.2 catalog and `--replay-plan v251-shots/plan/prepared.json`.
 Use `--explorer-fixtures` and `--studio-fixtures` together to capture a run
 with different fixtures.
 
-CatgirlCLI uses the same vendored nlohmann JSON header as the Explorer
+CatgirlsCLI uses the same vendored nlohmann JSON header as the Explorer
 worktree to retain its JSON file diagnostics and output formatting. Its MIT
 license is in `third_party/nlohmann/LICENSE.MIT`.
