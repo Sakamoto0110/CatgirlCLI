@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(CatgirlCLI LANGUAGES CXX)
+project(CatgirlsCLI LANGUAGES CXX)
 
 include(GNUInstallDirs)
 find_package(CatgirlGraphEngine 0.1.0.1 EXACT CONFIG REQUIRED)
@@ -38,4 +38,4 @@ install(IMPORTED_RUNTIME_ARTIFACTS CatgirlGraphEngine::CatgirlGraphEngine
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
     LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}")
 install(FILES third_party/nlohmann/LICENSE.MIT
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/CatgirlCLI" RENAME nlohmann-json.LICENSE.MIT)
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/CatgirlsCLI" RENAME nlohmann-json.LICENSE.MIT)
